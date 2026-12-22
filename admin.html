@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Керування товарами</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+<h2>Мої дані</h2>
+<form onsubmit="return false">
+  <label>Назва магазину<input id="name"></label>
+  <label>Email<input id="email" type="email"></label>
+  <label>Телефон для WhatsApp (+41…)<input id="phone" type="tel"></label>
+</form>
+<h2>Новий товар</h2>
+<form id="add">
+  <label>Назва<input id="title" required></label>
+  <label>Ціна, CHF<input id="price" required></label>
+  <label>Опис<textarea id="text" rows="3"></textarea></label>
+  <label>Фото<input id="file" type="file" accept="image/*"></label>
+  <button>Додати товар</button>
+</form>
+<h2>Мої товари</h2>
+<form onsubmit="return false" id="list"></form>
+<button id="save">Завантажити products.js</button>
+</main>
+<script src="products.js"></script>
+<script>
+const S=window.SHOP,$=id=>document.getElementById(id);let dirty=false;
+['name','email','phone'].forEach(k=>{$(k).value=S[k]||'';$(k).oninput=()=>{S[k]=$(k).value.trim();dirty=true}});
+function list(){
+  $('list').replaceChildren(...S.products.map((p,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='ghost';
+    b.textContent='Видалити: '+p.title+' (CHF '+p.price+')';
+    b.onclick=()=>{S.products.splice(i,1);dirty=true;list()};return b;
+  }));
+}
+async function shrink(file){
+  const img=await createImageBitmap(file),k=Math.min(1,900/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.8);
+}
+$('add').onsubmit=async e=>{
+  e.preventDefault();const f=$('file').files[0];let image='';
+  try{if(f)image=await shrink(f)}catch{alert('Не вдалося відкрити фото. Спробуйте JPG або PNG.');return}
+  S.products.unshift({title:$('title').value.trim(),price:$('price').value.trim(),text:$('text').value.trim(),image});
+  dirty=true;$('add').reset();list();
+};
+$('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['window.SHOP = '+JSON.stringify(S,null,1)+';\n'],{type:'text/javascript'}));
+  a.download='products.js';a.click();dirty=false;
+};
+window.onbeforeunload=e=>{if(dirty)e.preventDefault()};
+list();
+</script>
+</body>
+</html>

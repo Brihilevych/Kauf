@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="bar"><button class="ghost" id="lang"></button><a class="btn ghost" href="#contact" id="top"></a></div>
+  <h1 id="name"></h1>
+  <p id="intro"></p>
+</div></header>
+<main class="wrap"><div class="grid" id="grid"></div></main>
+<footer class="wrap" id="contact"><h2 id="ctitle"></h2><div class="actions" id="contacts"></div></footer>
+<script src="products.js"></script>
+<script>
+const T={
+ de:{other:'Українською',contact:'Kontakt',intro:'Sachen zu verkaufen. Schreiben Sie mir, wenn Ihnen etwas gefällt.',write:'E-Mail schreiben',empty:'Zurzeit gibt es keine Angebote.',hello:'Guten Tag, ich interessiere mich für: '},
+ uk:{other:'Deutsch',contact:'Контакти',intro:'Речі на продаж. Напишіть мені, якщо щось сподобалось.',write:'Написати email',empty:'Поки що товарів немає.',hello:'Добрий день, мене цікавить: '}
+};
+const S=window.SHOP;let lang='de';
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function link(label,href,cls){const a=el('a','btn '+(cls||''),label);a.href=href;return a}
+function contacts(box,item){
+  const t=T[lang],msg=item?t.hello+item:'';
+  box.append(link(t.write,'mailto:'+S.email+(msg?'?subject='+encodeURIComponent(item)+'&body='+encodeURIComponent(msg):'')));
+  const n=(S.phone||'').replace(/\D/g,'');
+  if(n)box.append(link('WhatsApp','https://wa.me/'+n+(msg?'?text='+encodeURIComponent(msg):''),'ghost'));
+}
+function render(){
+  const t=T[lang];document.documentElement.lang=lang;document.title=S.name;
+  $('lang').textContent=t.other;$('top').textContent=$('ctitle').textContent=t.contact;
+  $('name').textContent=S.name;$('intro').textContent=t.intro;
+  $('grid').replaceChildren(...S.products.map(p=>{
+    const card=el('article','item'),body=el('div','body'),actions=el('div','actions');
+    let pic;
+    if(p.image){pic=el('img');pic.src=p.image;pic.alt=p.title}else pic=el('div','noimg');
+    contacts(actions,p.title);
+    body.append(el('h3','',p.title),el('span','price','CHF '+p.price),el('p','',p.text),actions);
+    card.append(pic,body);return card;
+  }));
+  if(!S.products.length)$('grid').textContent=t.empty;
+  $('contacts').replaceChildren();contacts($('contacts'));
+}
+$('lang').onclick=()=>{lang=lang==='de'?'uk':'de';render()};
+render();
+</script>
+</body>
+</html>
