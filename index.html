@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="bar"><button class="ghost" id="lang"></button><a class="btn ghost" href="#chat" id="top"></a></div>
+  <h1 id="title"></h1><p id="intro"></p>
+</div></header>
+<main class="wrap"><div class="grid" id="grid"></div></main>
+<footer class="wrap" id="chat">
+  <h2 id="ctitle"></h2>
+  <div class="log" id="log"></div>
+  <form id="send">
+    <input id="name" maxlength="60">
+    <textarea id="body" rows="3" maxlength="1000" required></textarea>
+    <button id="btn"></button>
+  </form>
+  <p id="hint"></p>
+</footer>
+<script src="config.js"></script>
+<script>
+const T={
+ de:{other:'Українською',chat:'Nachricht',intro:'Sachen zu verkaufen. Schreiben Sie mir.',ask:'Fragen',name:'Ihr Name',body:'Ihre Nachricht',send:'Senden',sold:'Verkauft',empty:'Zurzeit keine Angebote.',hello:'Ich interessiere mich für: ',hint:'Die Antwort erscheint hier. Bitte denselben Browser benutzen.'},
+ uk:{other:'Deutsch',chat:'Повідомлення',intro:'Речі на продаж. Напишіть мені.',ask:'Запитати',name:'Ваше ім’я',body:'Ваше повідомлення',send:'Надіслати',sold:'Продано',empty:'Поки що товарів немає.',hello:'Мене цікавить: ',hint:'Відповідь з’явиться тут. Заходьте з того самого браузера.'}
+};
+let lang='de',products=[],uid=null,count=-1;
+function render(){
+  const t=T[lang];document.documentElement.lang=lang;document.title=SHOP_NAME;
+  $('title').textContent=SHOP_NAME;$('lang').textContent=t.other;$('intro').textContent=t.intro;
+  $('top').textContent=$('ctitle').textContent=t.chat;$('name').placeholder=t.name;
+  $('body').placeholder=t.body;$('btn').textContent=t.send;$('hint').textContent=t.hint;
+  $('grid').replaceChildren(...products.map(p=>{
+    const card=el('article','item'+(p.sold?' sold':'')),b=el('div','body');
+    let pic=el('div','noimg');
+    if(p.image_path){pic=el('img');pic.src=photo(p.image_path);pic.alt=p.title}
+    b.append(el('h3','',p.title),el('span','price',p.sold?t.sold:'CHF '+p.price));
+    if(p.condition)b.append(el('strong','',p.condition));
+    b.append(el('p','',p.description));
+    if(!p.sold){const a=el('button','',t.ask);a.onclick=()=>{$('body').value=t.hello+p.title+'\n';$('body').focus()};b.append(a)}
+    card.append(pic,b);return card;
+  }));
+  if(!products.length)$('grid').textContent=t.empty;
+}
+async function load(){
+  if(!uid)return;
+  const list=check(await db.from('messages').select().eq('thread',uid).order('id'));
+  if(list.length===count)return;count=list.length;
+  $('log').replaceChildren(...list.map(m=>el('div','msg'+(m.from_owner?'':' mine'),m.body)));
+  $('log').scrollTop=$('log').scrollHeight;
+}
+$('lang').onclick=()=>{lang=lang==='de'?'uk':'de';render()};
+$('send').onsubmit=async e=>{
+  e.preventDefault();if(!$('body').value.trim())return;$('btn').disabled=true;
+  try{
+    if(!uid)uid=check(await db.auth.signInAnonymously()).user.id;
+    check(await db.from('messages').insert({thread:uid,name:$('name').value.trim(),body:$('body').value.trim()}));
+    $('body').value='';await load();
+  }finally{$('btn').disabled=false}
+};
+(async()=>{
+  render();
+  products=check(await db.from('products').select().order('id',{ascending:false}));render();
+  uid=(await db.auth.getSession()).data.session?.user.id||null;load();
+  setInterval(load,5000);
+})();
+</script>
+</body>
+</html>
